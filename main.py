@@ -1,89 +1,102 @@
 """
-FastAPI Backend — Research Paper Assistant
+FastAPI backend: Research Paper Assistant.
+
 Endpoints:
-  POST /upload              — upload & index a PDF
-  GET  /papers              — list all indexed papers
-  DELETE /papers/{paper_id} — remove a paper
-  POST /ask                 — Q&A / comparison (non-streaming)
-  POST /ask/stream          — Q&A / comparison (SSE streaming)
-  POST /summarize/{paper_id}— structured paper summary
-  GET  /health              — health check
+  POST   /upload               upload and index a PDF
+  GET    /papers               list indexed papers
+  DELETE /papers/{paper_id}    remove a paper
+  POST   /ask                  Q&A / comparison (non-streaming)
+  POST   /ask/stream           Q&A / comparison (Server-Sent Events)
+  POST   /summarize/{paper_id} structured paper summary
+  GET    /health               health check
 """
 
-import os
-import uuid
-import json
 import asyncio
+import json
 import logging
+import os
+import re
+import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import List, Optional
+
 from dotenv import load_dotenv
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 load_dotenv()
 
-"""
-Main entry point for the FastAPI research service.
-Handles SSE streams and vector database management.
-"""
-from fastapi import FastAPI, UploadFile, File, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, StreamingResponse
-from pydantic import BaseModel
-from typing import List, Optional
+import pdf_processor as pp  # noqa: E402
+import rag_pipeline as rp  # noqa: E402
+import retrieval  # noqa: E402
+import vector_store as vs  # noqa: E402
 
 logger = logging.getLogger("papermind")
 
-import pdf_processor as pp
-import vector_store as vs
-import rag_pipeline as rp
 
-# ── lifespan: pre-warm embedding model so first upload is instant ─────────────
+# ── lifespan: pre-warm the embedding model so the first upload is fast ────────
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    import sys
     print("[startup] Pre-loading embedding model…", flush=True)
     try:
-        # Load synchronously — safe at startup, only blocks during boot
         vs.get_embed_model()
         print("[startup] Embedding model ready.", flush=True)
-    except Exception as e:
-        import traceback
-        print(f"[startup] ERROR loading model: {traceback.format_exc()}", flush=True)
-    yield  # server runs here
+    except Exception:
+        logger.exception("[startup] Could not load the embedding model")
+    yield
+
 
 # ── config ────────────────────────────────────────────────────────────────────
-BASE_DIR    = Path(__file__).parent
-UPLOAD_DIR  = BASE_DIR / os.getenv("UPLOAD_DIR", "uploads")
-CHROMA_DIR  = str(BASE_DIR / os.getenv("CHROMA_DB_DIR", "chroma_db"))
-CHUNK_SIZE  = int(os.getenv("CHUNK_SIZE", 800))
-CHUNK_OV    = int(os.getenv("CHUNK_OVERLAP", 150))
-TOP_K       = int(os.getenv("TOP_K_RESULTS", 6))
-MAX_MB      = int(os.getenv("MAX_FILE_SIZE_MB", 50))
-PAPERS_META = BASE_DIR / "papers_meta.json"
+BASE_DIR = Path(__file__).parent
+UPLOAD_DIR = BASE_DIR / os.getenv("UPLOAD_DIR", "uploads")
+CHROMA_DIR = str(BASE_DIR / os.getenv("CHROMA_DB_DIR", "chroma_db"))
+CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", 800))
+CHUNK_OV = int(os.getenv("CHUNK_OVERLAP", 150))
+TOP_K = int(os.getenv("TOP_K_RESULTS", 6))
+MAX_MB = int(os.getenv("MAX_FILE_SIZE_MB", 50))
+PAPERS_META = BASE_DIR / os.getenv("PAPERS_META_FILE", "papers_meta.json")
+HOST = os.getenv("HOST", "127.0.0.1")
+PORT = int(os.getenv("PORT", 8000))
+CORS_ORIGINS = [o.strip() for o in os.getenv(
+    "CORS_ORIGINS", f"http://localhost:{PORT},http://127.0.0.1:{PORT}"
+).split(",") if o.strip()]
 
 UPLOAD_DIR.mkdir(exist_ok=True)
+
 
 # ── paper metadata store (persisted as JSON) ──────────────────────────────────
 def load_meta() -> dict:
     if PAPERS_META.exists():
-        return json.loads(PAPERS_META.read_text())
+        return json.loads(PAPERS_META.read_text(encoding="utf-8"))
     return {}
 
+
 def save_meta(meta: dict):
-    PAPERS_META.write_text(json.dumps(meta, indent=2))
+    PAPERS_META.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+
+
+def _safe_filename(name: str) -> str:
+    """Keep only the base name and replace anything outside [A-Za-z0-9._-]."""
+    base = Path(name.replace("\\", "/")).name
+    cleaned = re.sub(r"[^A-Za-z0-9._-]", "_", base).lstrip(".")
+    return cleaned or "paper.pdf"
+
 
 # ── FastAPI app ───────────────────────────────────────────────────────────────
 app = FastAPI(
     title="Research Paper Assistant API",
-    description="Hybrid RAG for academic papers with exact citations",
-    version="1.1.0",
+    description="Hybrid RAG (vector + BM25) over academic papers with source references",
+    version="1.2.0",
     lifespan=lifespan,
 )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=CORS_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -93,6 +106,7 @@ FRONTEND_DIR = BASE_DIR / "frontend"
 if FRONTEND_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 
+
 @app.get("/", include_in_schema=False)
 async def root():
     return FileResponse(str(FRONTEND_DIR / "index.html"))
@@ -100,33 +114,32 @@ async def root():
 
 # ── models ────────────────────────────────────────────────────────────────────
 class AskRequest(BaseModel):
-    question: str
+    question: str = Field(max_length=2000)
     paper_ids: Optional[List[str]] = None   # None = all papers
-    top_k: int = 6
+    top_k: int = Field(default=6, ge=1, le=20)
 
 
 # ── endpoints ─────────────────────────────────────────────────────────────────
 
 @app.get("/health")
 async def health():
-    chunk_count = vs.get_chunk_count(CHROMA_DIR)
-    papers = load_meta()
     return {
         "status": "ok",
-        "papers_indexed": len(papers),
-        "total_chunks": chunk_count,
+        "papers_indexed": len(load_meta()),
+        "total_chunks": vs.get_chunk_count(CHROMA_DIR),
+        "retrieval_mode": retrieval.DEFAULT_MODE,
+        "model": rp.get_model(),
     }
 
 
 @app.get("/papers")
 async def list_papers():
-    meta = load_meta()
-    return {"papers": list(meta.values())}
+    return {"papers": list(load_meta().values())}
 
 
 @app.post("/upload")
 async def upload_paper(file: UploadFile = File(...)):
-    if not file.filename.lower().endswith(".pdf"):
+    if not (file.filename or "").lower().endswith(".pdf"):
         raise HTTPException(400, "Only PDF files are accepted.")
 
     content = await file.read()
@@ -134,55 +147,58 @@ async def upload_paper(file: UploadFile = File(...)):
         raise HTTPException(413, f"File exceeds {MAX_MB} MB limit.")
 
     paper_id = str(uuid.uuid4())
-    safe_name = file.filename.replace(" ", "_")
-    pdf_path  = UPLOAD_DIR / f"{paper_id}_{safe_name}"
-
+    safe_name = _safe_filename(file.filename)
+    pdf_path = UPLOAD_DIR / f"{paper_id}_{safe_name}"
     pdf_path.write_bytes(content)
 
     try:
-        # Run CPU-bound work in a thread so the event loop stays responsive
+        # CPU-bound work runs in a thread so the event loop stays responsive
         def process_pdf():
             pdf_meta = pp.get_paper_metadata(str(pdf_path))
-            pages    = pp.extract_pages(str(pdf_path), paper_id, safe_name)
-            chunks   = pp.chunk_pages(pages, chunk_size=CHUNK_SIZE, overlap=CHUNK_OV)
+            pages = pp.extract_pages(str(pdf_path), paper_id, safe_name)
+            chunks = pp.chunk_pages(pages, chunk_size=CHUNK_SIZE, overlap=CHUNK_OV)
             return pdf_meta, chunks
 
-        pdf_meta, chunks = await asyncio.to_thread(process_pdf)
+        try:
+            pdf_meta, chunks = await asyncio.to_thread(process_pdf)
+        except Exception as exc:  # unreadable or corrupt PDF
+            logger.warning("[upload] could not read %s: %s", safe_name, exc)
+            raise HTTPException(422, "This file could not be read as a PDF.")
 
         if not chunks:
-            pdf_path.unlink()
-            raise HTTPException(422, "Could not extract text from this PDF.")
+            raise HTTPException(422, "Could not extract text from this PDF (scanned PDFs are not supported).")
 
         num_chunks = await asyncio.to_thread(vs.add_chunks, chunks, CHROMA_DIR)
+        retrieval.clear_cache()
 
         meta = load_meta()
         meta[paper_id] = {
-            "paper_id":   paper_id,
-            "filename":   safe_name,
-            "title":      pdf_meta["title"],
-            "author":     pdf_meta["author"],
+            "paper_id": paper_id,
+            "filename": safe_name,
+            "title": pdf_meta["title"],
+            "author": pdf_meta["author"],
             "page_count": pdf_meta["page_count"],
             "num_chunks": num_chunks,
-            "file_path":  str(pdf_path),
+            "file_path": str(pdf_path),
         }
         save_meta(meta)
 
         return {
-            "paper_id":   paper_id,
-            "filename":   safe_name,
-            "title":      pdf_meta["title"],
+            "paper_id": paper_id,
+            "filename": safe_name,
+            "title": pdf_meta["title"],
             "page_count": pdf_meta["page_count"],
             "num_chunks": num_chunks,
-            "message":    f"Indexed {num_chunks} chunks from {pdf_meta['page_count']} pages.",
+            "message": f"Indexed {num_chunks} chunks from {pdf_meta['page_count']} pages.",
         }
 
     except HTTPException:
-        raise
-    except Exception as e:
-        import traceback
-        logger.error(f"[upload] FAILED for {safe_name}: {traceback.format_exc()}")
         pdf_path.unlink(missing_ok=True)
-        raise HTTPException(500, f"Processing failed: {str(e)}")
+        raise
+    except Exception:
+        logger.exception("[upload] failed for %s", safe_name)
+        pdf_path.unlink(missing_ok=True)
+        raise HTTPException(500, "Processing failed. See the server log for details.")
 
 
 @app.delete("/papers/{paper_id}")
@@ -195,85 +211,80 @@ async def delete_paper(paper_id: str):
     save_meta(meta)
 
     vs.delete_paper(paper_id, CHROMA_DIR)
-
-    pdf_path = Path(info.get("file_path", ""))
-    pdf_path.unlink(missing_ok=True)
+    retrieval.clear_cache()
+    Path(info.get("file_path", "")).unlink(missing_ok=True)
 
     return {"message": f"Removed '{info['filename']}' from the index."}
+
+
+def _validate_ask(req: AskRequest) -> dict:
+    """Shared checks for /ask and /ask/stream. Returns the paper metadata."""
+    if not req.question.strip():
+        raise HTTPException(400, "Question cannot be empty.")
+
+    meta = load_meta()
+    if not meta:
+        raise HTTPException(400, "No papers uploaded yet. Please upload PDFs first.")
+
+    if req.paper_ids:
+        invalid = [p for p in req.paper_ids if p not in meta]
+        if invalid:
+            raise HTTPException(400, f"Unknown paper IDs: {invalid}")
+    return meta
 
 
 @app.post("/ask")
 async def ask(req: AskRequest):
     """Non-streaming Q&A (fallback)."""
-    if not req.question.strip():
-        raise HTTPException(400, "Question cannot be empty.")
-
-    meta = load_meta()
-    if not meta:
-        raise HTTPException(400, "No papers uploaded yet. Please upload PDFs first.")
-
-    if req.paper_ids:
-        invalid = [p for p in req.paper_ids if p not in meta]
-        if invalid:
-            raise HTTPException(400, f"Unknown paper IDs: {invalid}")
-
-    result = rp.answer_question(
-        question=req.question,
-        db_path=CHROMA_DIR,
-        paper_ids=req.paper_ids,
-        top_k=req.top_k or TOP_K,
-    )
-    return result
+    _validate_ask(req)
+    try:
+        return await asyncio.to_thread(
+            rp.answer_question,
+            question=req.question,
+            db_path=CHROMA_DIR,
+            paper_ids=req.paper_ids,
+            top_k=req.top_k,
+        )
+    except ValueError as exc:  # e.g. missing API key
+        raise HTTPException(503, str(exc))
 
 
 @app.post("/ask/stream")
 async def ask_stream(req: AskRequest):
     """Streaming Q&A via Server-Sent Events."""
-    if not req.question.strip():
-        raise HTTPException(400, "Question cannot be empty.")
-
-    meta = load_meta()
-    if not meta:
-        raise HTTPException(400, "No papers uploaded yet. Please upload PDFs first.")
-
-    if req.paper_ids:
-        invalid = [p for p in req.paper_ids if p not in meta]
-        if invalid:
-            raise HTTPException(400, f"Unknown paper IDs: {invalid}")
+    _validate_ask(req)
 
     async def event_stream():
         try:
-            # Retrieve chunks (embedding is CPU-bound — run in thread)
+            # Retrieval embeds the question (CPU-bound), so run it in a thread
             hits = await asyncio.to_thread(
-                vs.query, req.question, CHROMA_DIR, req.paper_ids, req.top_k or TOP_K
+                retrieval.retrieve, req.question, CHROMA_DIR, req.paper_ids, req.top_k
             )
 
             if not hits:
                 yield _sse({"type": "error", "message": "No relevant content found in the uploaded papers."})
                 return
 
-            # Send metadata (citations) before the text starts
+            # Send the sources before the text starts
             is_compare = rp._is_comparison(req.question, req.paper_ids)
-            citations  = rp._build_citations(hits)
-            unique_papers = list({h["filename"] for h in hits})
-
             yield _sse({
                 "type": "meta",
-                "citations": citations,
+                "citations": rp._build_citations(hits),
                 "sources_used": len(hits),
-                "papers_referenced": unique_papers,
+                "papers_referenced": sorted({h["filename"] for h in hits}),
                 "is_comparison": is_compare,
             })
 
-            # Stream LLM response token by token
             async for chunk in rp.stream_answer_async(req.question, hits, is_compare):
-                                    # Stream chunk to frontend
-                    yield _sse({"type": "chunk", "text": chunk})
+                yield _sse({"type": "chunk", "text": chunk})
 
             yield _sse({"type": "done"})
 
-        except Exception as e:
-            yield _sse({"type": "error", "message": str(e)})
+        except ValueError as exc:  # e.g. missing API key: safe to show
+            yield _sse({"type": "error", "message": str(exc)})
+        except Exception:
+            logger.exception("[ask/stream] failed")
+            yield _sse({"type": "error", "message": "Something went wrong while answering. See the server log."})
 
     return StreamingResponse(
         event_stream(),
@@ -288,13 +299,15 @@ async def summarize(paper_id: str):
     if paper_id not in meta:
         raise HTTPException(404, "Paper not found.")
 
-    info = meta[paper_id]
-    result = rp.summarize_paper(
-        paper_id=paper_id,
-        paper_name=info["title"],
-        db_path=CHROMA_DIR,
-    )
-    return result
+    try:
+        return await asyncio.to_thread(
+            rp.summarize_paper,
+            paper_id=paper_id,
+            paper_name=meta[paper_id]["title"],
+            db_path=CHROMA_DIR,
+        )
+    except ValueError as exc:
+        raise HTTPException(503, str(exc))
 
 
 # ── helpers ───────────────────────────────────────────────────────────────────
@@ -305,6 +318,5 @@ def _sse(data: dict) -> str:
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
-# environment verification
-# build verified at Mon Mar 30 12:07:52 PM CEST 2026
+
+    uvicorn.run("main:app", host=HOST, port=PORT, reload=os.getenv("RELOAD") == "1")
