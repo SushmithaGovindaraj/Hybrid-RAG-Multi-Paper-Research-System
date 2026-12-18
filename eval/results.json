@@ -1,0 +1,600 @@
+{
+  "chunks": 15,
+  "chunk_size": 800,
+  "overlap": 150,
+  "embedding_model": "all-MiniLM-L6-v2",
+  "python": "3.10.22",
+  "results": {
+    "hybrid": {
+      "n": 20,
+      "hit_at": {
+        "1": 0.9,
+        "3": 0.95
+      },
+      "mrr": 0.925,
+      "by_type": {
+        "exact": {
+          "n": 8,
+          "hit_at": {
+            "1": 0.875,
+            "3": 1.0
+          },
+          "mrr": 0.9375
+        },
+        "mixed": {
+          "n": 4,
+          "hit_at": {
+            "1": 1.0,
+            "3": 1.0
+          },
+          "mrr": 1.0
+        },
+        "paraphrase": {
+          "n": 8,
+          "hit_at": {
+            "1": 0.875,
+            "3": 0.875
+          },
+          "mrr": 0.875
+        }
+      },
+      "per_question": [
+        {
+          "id": "x01",
+          "type": "exact",
+          "question": "What MAPE does RIVET reach on StoreMix-12?",
+          "expected": "rivet.pdf p.1/3",
+          "rank": 1,
+          "top_result": "rivet.pdf p.3"
+        },
+        {
+          "id": "x02",
+          "type": "exact",
+          "question": "What kernel size does the temporal convolution in GLINT use?",
+          "expected": "glint.pdf p.2",
+          "rank": 1,
+          "top_result": "glint.pdf p.2"
+        },
+        {
+          "id": "x03",
+          "type": "exact",
+          "question": "How much memory does SPARROW-7B need after INT4 quantisation?",
+          "expected": "sparrow7b.pdf p.1/3",
+          "rank": 1,
+          "top_result": "sparrow7b.pdf p.3"
+        },
+        {
+          "id": "x04",
+          "type": "exact",
+          "question": "How many optimisation steps does the AEGIS inversion attack run?",
+          "expected": "aegis.pdf p.2",
+          "rank": 1,
+          "top_result": "aegis.pdf p.2"
+        },
+        {
+          "id": "x05",
+          "type": "exact",
+          "question": "What group size is used for the INT4 weight quantisation?",
+          "expected": "sparrow7b.pdf p.2",
+          "rank": 2,
+          "top_result": "sparrow7b.pdf p.3"
+        },
+        {
+          "id": "x06",
+          "type": "exact",
+          "question": "What accuracy does HELIX-Net reach on FoldBench-Fam?",
+          "expected": "helixnet.pdf p.1/3",
+          "rank": 1,
+          "top_result": "helixnet.pdf p.3"
+        },
+        {
+          "id": "x07",
+          "type": "exact",
+          "question": "Which noise multiplier gives a PSNR of 11.2 dB?",
+          "expected": "aegis.pdf p.3",
+          "rank": 1,
+          "top_result": "aegis.pdf p.3"
+        },
+        {
+          "id": "x08",
+          "type": "exact",
+          "question": "How many sensors are nodes in the Metro-LA-Lite graph?",
+          "expected": "glint.pdf p.2",
+          "rank": 1,
+          "top_result": "glint.pdf p.2"
+        },
+        {
+          "id": "p01",
+          "type": "paraphrase",
+          "question": "Which approach works best for products that have only just been launched?",
+          "expected": "rivet.pdf p.3",
+          "rank": 1,
+          "top_result": "rivet.pdf p.3"
+        },
+        {
+          "id": "p02",
+          "type": "paraphrase",
+          "question": "Can the language model run on a smartphone without sending my text to a server?",
+          "expected": "sparrow7b.pdf p.1",
+          "rank": 1,
+          "top_result": "sparrow7b.pdf p.1"
+        },
+        {
+          "id": "p03",
+          "type": "paraphrase",
+          "question": "How well does the approach anticipate congestion on city streets?",
+          "expected": "glint.pdf p.1/3",
+          "rank": 1,
+          "top_result": "glint.pdf p.3"
+        },
+        {
+          "id": "p04",
+          "type": "paraphrase",
+          "question": "Why can attackers rebuild private pictures from shared updates?",
+          "expected": "aegis.pdf p.1",
+          "rank": 1,
+          "top_result": "aegis.pdf p.1"
+        },
+        {
+          "id": "p05",
+          "type": "paraphrase",
+          "question": "Does it matter if the molecule is turned around in space?",
+          "expected": "helixnet.pdf p.1/2",
+          "rank": 1,
+          "top_result": "helixnet.pdf p.1"
+        },
+        {
+          "id": "p06",
+          "type": "paraphrase",
+          "question": "What is the price paid in correctness for stronger privacy protection?",
+          "expected": "aegis.pdf p.3",
+          "rank": 1,
+          "top_result": "aegis.pdf p.3"
+        },
+        {
+          "id": "p07",
+          "type": "paraphrase",
+          "question": "What are the shortcomings of the demand forecasting method?",
+          "expected": "rivet.pdf p.3",
+          "rank": null,
+          "top_result": "rivet.pdf p.1"
+        },
+        {
+          "id": "p08",
+          "type": "paraphrase",
+          "question": "How is the sensor data handled when readings go missing?",
+          "expected": "glint.pdf p.3",
+          "rank": 1,
+          "top_result": "glint.pdf p.3"
+        },
+        {
+          "id": "m01",
+          "type": "mixed",
+          "question": "How does RIVET deal with products that have little sales history?",
+          "expected": "rivet.pdf p.1/3",
+          "rank": 1,
+          "top_result": "rivet.pdf p.3"
+        },
+        {
+          "id": "m02",
+          "type": "mixed",
+          "question": "What is the downside of SPARROW-7B for very long documents?",
+          "expected": "sparrow7b.pdf p.3",
+          "rank": 1,
+          "top_result": "sparrow7b.pdf p.3"
+        },
+        {
+          "id": "m03",
+          "type": "mixed",
+          "question": "What optimiser and weight decay were used to train HELIX-Net?",
+          "expected": "helixnet.pdf p.2",
+          "rank": 1,
+          "top_result": "helixnet.pdf p.2"
+        },
+        {
+          "id": "m04",
+          "type": "mixed",
+          "question": "What batch size was used when training GLINT?",
+          "expected": "glint.pdf p.2",
+          "rank": 1,
+          "top_result": "glint.pdf p.2"
+        }
+      ],
+      "median_latency_ms": 29.539341499912553
+    },
+    "vector": {
+      "n": 20,
+      "hit_at": {
+        "1": 0.8,
+        "3": 1.0
+      },
+      "mrr": 0.9,
+      "by_type": {
+        "exact": {
+          "n": 8,
+          "hit_at": {
+            "1": 0.875,
+            "3": 1.0
+          },
+          "mrr": 0.9375
+        },
+        "mixed": {
+          "n": 4,
+          "hit_at": {
+            "1": 0.75,
+            "3": 1.0
+          },
+          "mrr": 0.875
+        },
+        "paraphrase": {
+          "n": 8,
+          "hit_at": {
+            "1": 0.75,
+            "3": 1.0
+          },
+          "mrr": 0.875
+        }
+      },
+      "per_question": [
+        {
+          "id": "x01",
+          "type": "exact",
+          "question": "What MAPE does RIVET reach on StoreMix-12?",
+          "expected": "rivet.pdf p.1/3",
+          "rank": 1,
+          "top_result": "rivet.pdf p.3"
+        },
+        {
+          "id": "x02",
+          "type": "exact",
+          "question": "What kernel size does the temporal convolution in GLINT use?",
+          "expected": "glint.pdf p.2",
+          "rank": 1,
+          "top_result": "glint.pdf p.2"
+        },
+        {
+          "id": "x03",
+          "type": "exact",
+          "question": "How much memory does SPARROW-7B need after INT4 quantisation?",
+          "expected": "sparrow7b.pdf p.1/3",
+          "rank": 1,
+          "top_result": "sparrow7b.pdf p.3"
+        },
+        {
+          "id": "x04",
+          "type": "exact",
+          "question": "How many optimisation steps does the AEGIS inversion attack run?",
+          "expected": "aegis.pdf p.2",
+          "rank": 1,
+          "top_result": "aegis.pdf p.2"
+        },
+        {
+          "id": "x05",
+          "type": "exact",
+          "question": "What group size is used for the INT4 weight quantisation?",
+          "expected": "sparrow7b.pdf p.2",
+          "rank": 2,
+          "top_result": "sparrow7b.pdf p.3"
+        },
+        {
+          "id": "x06",
+          "type": "exact",
+          "question": "What accuracy does HELIX-Net reach on FoldBench-Fam?",
+          "expected": "helixnet.pdf p.1/3",
+          "rank": 1,
+          "top_result": "helixnet.pdf p.3"
+        },
+        {
+          "id": "x07",
+          "type": "exact",
+          "question": "Which noise multiplier gives a PSNR of 11.2 dB?",
+          "expected": "aegis.pdf p.3",
+          "rank": 1,
+          "top_result": "aegis.pdf p.3"
+        },
+        {
+          "id": "x08",
+          "type": "exact",
+          "question": "How many sensors are nodes in the Metro-LA-Lite graph?",
+          "expected": "glint.pdf p.2",
+          "rank": 1,
+          "top_result": "glint.pdf p.2"
+        },
+        {
+          "id": "p01",
+          "type": "paraphrase",
+          "question": "Which approach works best for products that have only just been launched?",
+          "expected": "rivet.pdf p.3",
+          "rank": 1,
+          "top_result": "rivet.pdf p.3"
+        },
+        {
+          "id": "p02",
+          "type": "paraphrase",
+          "question": "Can the language model run on a smartphone without sending my text to a server?",
+          "expected": "sparrow7b.pdf p.1",
+          "rank": 1,
+          "top_result": "sparrow7b.pdf p.1"
+        },
+        {
+          "id": "p03",
+          "type": "paraphrase",
+          "question": "How well does the approach anticipate congestion on city streets?",
+          "expected": "glint.pdf p.1/3",
+          "rank": 1,
+          "top_result": "glint.pdf p.3"
+        },
+        {
+          "id": "p04",
+          "type": "paraphrase",
+          "question": "Why can attackers rebuild private pictures from shared updates?",
+          "expected": "aegis.pdf p.1",
+          "rank": 1,
+          "top_result": "aegis.pdf p.1"
+        },
+        {
+          "id": "p05",
+          "type": "paraphrase",
+          "question": "Does it matter if the molecule is turned around in space?",
+          "expected": "helixnet.pdf p.1/2",
+          "rank": 2,
+          "top_result": "helixnet.pdf p.3"
+        },
+        {
+          "id": "p06",
+          "type": "paraphrase",
+          "question": "What is the price paid in correctness for stronger privacy protection?",
+          "expected": "aegis.pdf p.3",
+          "rank": 1,
+          "top_result": "aegis.pdf p.3"
+        },
+        {
+          "id": "p07",
+          "type": "paraphrase",
+          "question": "What are the shortcomings of the demand forecasting method?",
+          "expected": "rivet.pdf p.3",
+          "rank": 2,
+          "top_result": "rivet.pdf p.1"
+        },
+        {
+          "id": "p08",
+          "type": "paraphrase",
+          "question": "How is the sensor data handled when readings go missing?",
+          "expected": "glint.pdf p.3",
+          "rank": 1,
+          "top_result": "glint.pdf p.3"
+        },
+        {
+          "id": "m01",
+          "type": "mixed",
+          "question": "How does RIVET deal with products that have little sales history?",
+          "expected": "rivet.pdf p.1/3",
+          "rank": 1,
+          "top_result": "rivet.pdf p.3"
+        },
+        {
+          "id": "m02",
+          "type": "mixed",
+          "question": "What is the downside of SPARROW-7B for very long documents?",
+          "expected": "sparrow7b.pdf p.3",
+          "rank": 1,
+          "top_result": "sparrow7b.pdf p.3"
+        },
+        {
+          "id": "m03",
+          "type": "mixed",
+          "question": "What optimiser and weight decay were used to train HELIX-Net?",
+          "expected": "helixnet.pdf p.2",
+          "rank": 2,
+          "top_result": "helixnet.pdf p.3"
+        },
+        {
+          "id": "m04",
+          "type": "mixed",
+          "question": "What batch size was used when training GLINT?",
+          "expected": "glint.pdf p.2",
+          "rank": 1,
+          "top_result": "glint.pdf p.2"
+        }
+      ],
+      "median_latency_ms": 10.080649501105654
+    },
+    "bm25": {
+      "n": 20,
+      "hit_at": {
+        "1": 0.75,
+        "3": 0.95
+      },
+      "mrr": 0.8416666666666666,
+      "by_type": {
+        "exact": {
+          "n": 8,
+          "hit_at": {
+            "1": 0.875,
+            "3": 1.0
+          },
+          "mrr": 0.9166666666666666
+        },
+        "mixed": {
+          "n": 4,
+          "hit_at": {
+            "1": 0.75,
+            "3": 1.0
+          },
+          "mrr": 0.875
+        },
+        "paraphrase": {
+          "n": 8,
+          "hit_at": {
+            "1": 0.625,
+            "3": 0.875
+          },
+          "mrr": 0.75
+        }
+      },
+      "per_question": [
+        {
+          "id": "x01",
+          "type": "exact",
+          "question": "What MAPE does RIVET reach on StoreMix-12?",
+          "expected": "rivet.pdf p.1/3",
+          "rank": 1,
+          "top_result": "rivet.pdf p.3"
+        },
+        {
+          "id": "x02",
+          "type": "exact",
+          "question": "What kernel size does the temporal convolution in GLINT use?",
+          "expected": "glint.pdf p.2",
+          "rank": 1,
+          "top_result": "glint.pdf p.2"
+        },
+        {
+          "id": "x03",
+          "type": "exact",
+          "question": "How much memory does SPARROW-7B need after INT4 quantisation?",
+          "expected": "sparrow7b.pdf p.1/3",
+          "rank": 1,
+          "top_result": "sparrow7b.pdf p.1"
+        },
+        {
+          "id": "x04",
+          "type": "exact",
+          "question": "How many optimisation steps does the AEGIS inversion attack run?",
+          "expected": "aegis.pdf p.2",
+          "rank": 1,
+          "top_result": "aegis.pdf p.2"
+        },
+        {
+          "id": "x05",
+          "type": "exact",
+          "question": "What group size is used for the INT4 weight quantisation?",
+          "expected": "sparrow7b.pdf p.2",
+          "rank": 1,
+          "top_result": "sparrow7b.pdf p.2"
+        },
+        {
+          "id": "x06",
+          "type": "exact",
+          "question": "What accuracy does HELIX-Net reach on FoldBench-Fam?",
+          "expected": "helixnet.pdf p.1/3",
+          "rank": 1,
+          "top_result": "helixnet.pdf p.3"
+        },
+        {
+          "id": "x07",
+          "type": "exact",
+          "question": "Which noise multiplier gives a PSNR of 11.2 dB?",
+          "expected": "aegis.pdf p.3",
+          "rank": 1,
+          "top_result": "aegis.pdf p.3"
+        },
+        {
+          "id": "x08",
+          "type": "exact",
+          "question": "How many sensors are nodes in the Metro-LA-Lite graph?",
+          "expected": "glint.pdf p.2",
+          "rank": 3,
+          "top_result": "glint.pdf p.1"
+        },
+        {
+          "id": "p01",
+          "type": "paraphrase",
+          "question": "Which approach works best for products that have only just been launched?",
+          "expected": "rivet.pdf p.3",
+          "rank": 2,
+          "top_result": "rivet.pdf p.1"
+        },
+        {
+          "id": "p02",
+          "type": "paraphrase",
+          "question": "Can the language model run on a smartphone without sending my text to a server?",
+          "expected": "sparrow7b.pdf p.1",
+          "rank": 1,
+          "top_result": "sparrow7b.pdf p.1"
+        },
+        {
+          "id": "p03",
+          "type": "paraphrase",
+          "question": "How well does the approach anticipate congestion on city streets?",
+          "expected": "glint.pdf p.1/3",
+          "rank": 2,
+          "top_result": "aegis.pdf p.1"
+        },
+        {
+          "id": "p04",
+          "type": "paraphrase",
+          "question": "Why can attackers rebuild private pictures from shared updates?",
+          "expected": "aegis.pdf p.1",
+          "rank": 1,
+          "top_result": "aegis.pdf p.1"
+        },
+        {
+          "id": "p05",
+          "type": "paraphrase",
+          "question": "Does it matter if the molecule is turned around in space?",
+          "expected": "helixnet.pdf p.1/2",
+          "rank": 1,
+          "top_result": "helixnet.pdf p.1"
+        },
+        {
+          "id": "p06",
+          "type": "paraphrase",
+          "question": "What is the price paid in correctness for stronger privacy protection?",
+          "expected": "aegis.pdf p.3",
+          "rank": 1,
+          "top_result": "aegis.pdf p.3"
+        },
+        {
+          "id": "p07",
+          "type": "paraphrase",
+          "question": "What are the shortcomings of the demand forecasting method?",
+          "expected": "rivet.pdf p.3",
+          "rank": null,
+          "top_result": "rivet.pdf p.1"
+        },
+        {
+          "id": "p08",
+          "type": "paraphrase",
+          "question": "How is the sensor data handled when readings go missing?",
+          "expected": "glint.pdf p.3",
+          "rank": 1,
+          "top_result": "glint.pdf p.3"
+        },
+        {
+          "id": "m01",
+          "type": "mixed",
+          "question": "How does RIVET deal with products that have little sales history?",
+          "expected": "rivet.pdf p.1/3",
+          "rank": 1,
+          "top_result": "rivet.pdf p.1"
+        },
+        {
+          "id": "m02",
+          "type": "mixed",
+          "question": "What is the downside of SPARROW-7B for very long documents?",
+          "expected": "sparrow7b.pdf p.3",
+          "rank": 2,
+          "top_result": "sparrow7b.pdf p.1"
+        },
+        {
+          "id": "m03",
+          "type": "mixed",
+          "question": "What optimiser and weight decay were used to train HELIX-Net?",
+          "expected": "helixnet.pdf p.2",
+          "rank": 1,
+          "top_result": "helixnet.pdf p.2"
+        },
+        {
+          "id": "m04",
+          "type": "mixed",
+          "question": "What batch size was used when training GLINT?",
+          "expected": "glint.pdf p.2",
+          "rank": 1,
+          "top_result": "glint.pdf p.2"
+        }
+      ],
+      "median_latency_ms": 9.819418999541085
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "description": "Retrieval golden set for the synthetic papers in data/sample_papers/. 'pages' lists every page that contains the answer. Types: 'exact' = asks for a specific identifier or number named in the text; 'paraphrase' = asks about the same idea with different wording; 'mixed' = a bit of both.",
+  "questions": [
+    {"id": "x01", "type": "exact", "question": "What MAPE does RIVET reach on StoreMix-12?", "source": "rivet.pdf", "pages": [1, 3]},
+    {"id": "x02", "type": "exact", "question": "What kernel size does the temporal convolution in GLINT use?", "source": "glint.pdf", "pages": [2]},
+    {"id": "x03", "type": "exact", "question": "How much memory does SPARROW-7B need after INT4 quantisation?", "source": "sparrow7b.pdf", "pages": [1, 3]},
+    {"id": "x04", "type": "exact", "question": "How many optimisation steps does the AEGIS inversion attack run?", "source": "aegis.pdf", "pages": [2]},
+    {"id": "x05", "type": "exact", "question": "What group size is used for the INT4 weight quantisation?", "source": "sparrow7b.pdf", "pages": [2]},
+    {"id": "x06", "type": "exact", "question": "What accuracy does HELIX-Net reach on FoldBench-Fam?", "source": "helixnet.pdf", "pages": [1, 3]},
+    {"id": "x07", "type": "exact", "question": "Which noise multiplier gives a PSNR of 11.2 dB?", "source": "aegis.pdf", "pages": [3]},
+    {"id": "x08", "type": "exact", "question": "How many sensors are nodes in the Metro-LA-Lite graph?", "source": "glint.pdf", "pages": [2]},
+    {"id": "p01", "type": "paraphrase", "question": "Which approach works best for products that have only just been launched?", "source": "rivet.pdf", "pages": [3]},
+    {"id": "p02", "type": "paraphrase", "question": "Can the language model run on a smartphone without sending my text to a server?", "source": "sparrow7b.pdf", "pages": [1]},
+    {"id": "p03", "type": "paraphrase", "question": "How well does the approach anticipate congestion on city streets?", "source": "glint.pdf", "pages": [1, 3]},
+    {"id": "p04", "type": "paraphrase", "question": "Why can attackers rebuild private pictures from shared updates?", "source": "aegis.pdf", "pages": [1]},
+    {"id": "p05", "type": "paraphrase", "question": "Does it matter if the molecule is turned around in space?", "source": "helixnet.pdf", "pages": [1, 2]},
+    {"id": "p06", "type": "paraphrase", "question": "What is the price paid in correctness for stronger privacy protection?", "source": "aegis.pdf", "pages": [3]},
+    {"id": "p07", "type": "paraphrase", "question": "What are the shortcomings of the demand forecasting method?", "source": "rivet.pdf", "pages": [3]},
+    {"id": "p08", "type": "paraphrase", "question": "How is the sensor data handled when readings go missing?", "source": "glint.pdf", "pages": [3]},
+    {"id": "m01", "type": "mixed", "question": "How does RIVET deal with products that have little sales history?", "source": "rivet.pdf", "pages": [1, 3]},
+    {"id": "m02", "type": "mixed", "question": "What is the downside of SPARROW-7B for very long documents?", "source": "sparrow7b.pdf", "pages": [3]},
+    {"id": "m03", "type": "mixed", "question": "What optimiser and weight decay were used to train HELIX-Net?", "source": "helixnet.pdf", "pages": [2]},
+    {"id": "m04", "type": "mixed", "question": "What batch size was used when training GLINT?", "source": "glint.pdf", "pages": [2]}
+  ]
+}
