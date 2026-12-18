@@ -1,14 +1,17 @@
-# Project-specific ignores
+# Secrets and local state
 .env
-__pycache__/
-*.pdf
+papers_meta.json
 chroma_db/
 uploads/
+__pycache__/
+.pytest_cache/
 *.log
-debug_*.py
-test_*.py
 
-# IDE / System
+# Your own PDFs stay private. The synthetic samples in data/sample_papers/ are tracked.
+*.pdf
+!data/sample_papers/*.pdf
+
+# IDE / system
 .vscode/
 .idea/
 .DS_Store
