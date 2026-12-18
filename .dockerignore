@@ -1,0 +1,9 @@
+.git
+.github
+.env
+__pycache__/
+.pytest_cache/
+chroma_db/
+uploads/
+papers_meta.json
+tests/
