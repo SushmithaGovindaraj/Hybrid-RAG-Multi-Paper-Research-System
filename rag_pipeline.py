@@ -1,21 +1,31 @@
 """
-RAG Pipeline — combines retrieval (vector_store) with Claude generation.
+RAG pipeline: combines retrieval with Claude generation.
+
 Supports:
   - Single-paper Q&A
   - Cross-paper comparison / synthesis
-  - Exact citation (filename, page, section) in every answer
+  - Source references (file, page, section) in the prompt, so answers can cite them
   - Streaming responses via AsyncAnthropic
+
+Which Claude model answers is set with the ANTHROPIC_MODEL environment variable.
 """
 
 import os
-from typing import List, Dict, Any, Optional, AsyncGenerator
-import vector_store as vs
+from typing import Any, AsyncGenerator, Dict, List, Optional
 
-# ── Anthropic clients ─────────────────────────────────────────────────────────
+import anthropic
 
-_SYNC_CLIENT = None
-_ASYNC_CLIENT = None
-MODEL = "claude-3-haiku-20240307"
+import retrieval
+
+DEFAULT_MODEL = "claude-haiku-5-5"
+MAX_ANSWER_TOKENS = 2048
+
+_SYNC_CLIENT: Optional[anthropic.Anthropic] = None
+_ASYNC_CLIENT: Optional[anthropic.AsyncAnthropic] = None
+
+
+def get_model() -> str:
+    return os.getenv("ANTHROPIC_MODEL", DEFAULT_MODEL)
 
 
 def _get_api_key() -> str:
@@ -27,26 +37,16 @@ def _get_api_key() -> str:
     return key
 
 
-def get_sync_client():
+def get_sync_client() -> anthropic.Anthropic:
     global _SYNC_CLIENT
     if _SYNC_CLIENT is None:
-        """
-Synthesis and Orchestration layer.
-Manages hybrid retrieval and multi-paper reasoning.
-"""
-import anthropic
         _SYNC_CLIENT = anthropic.Anthropic(api_key=_get_api_key())
     return _SYNC_CLIENT
 
 
-def get_async_client():
+def get_async_client() -> anthropic.AsyncAnthropic:
     global _ASYNC_CLIENT
     if _ASYNC_CLIENT is None:
-        """
-Synthesis and Orchestration layer.
-Manages hybrid retrieval and multi-paper reasoning.
-"""
-import anthropic
         _ASYNC_CLIENT = anthropic.AsyncAnthropic(api_key=_get_api_key())
     return _ASYNC_CLIENT
 
@@ -153,8 +153,8 @@ async def stream_answer_async(
     client = get_async_client()
 
     async with client.messages.stream(
-        model=MODEL,
-        max_tokens=2048,
+        model=get_model(),
+        max_tokens=MAX_ANSWER_TOKENS,
         messages=[{"role": "user", "content": prompt}],
     ) as stream:
         async for text in stream.text_stream:
@@ -167,8 +167,8 @@ def _generate(prompt: str) -> str:
     """Blocking generation via Claude."""
     client = get_sync_client()
     response = client.messages.create(
-        model=MODEL,
-        max_tokens=2048,
+        model=get_model(),
+        max_tokens=MAX_ANSWER_TOKENS,
         messages=[{"role": "user", "content": prompt}],
     )
     return response.content[0].text
@@ -180,8 +180,8 @@ def answer_question(
     paper_ids: Optional[List[str]] = None,
     top_k: int = 6,
 ) -> Dict[str, Any]:
-    """Full RAG pipeline (non-streaming) — used as fallback."""
-    hits = vs.query(question, db_path, paper_ids=paper_ids, top_k=top_k)
+    """Full RAG pipeline (non-streaming), used as fallback."""
+    hits = retrieval.retrieve(question, db_path, paper_ids=paper_ids, top_k=top_k)
     if not hits:
         return {
             "answer": "I couldn't find relevant content in the uploaded papers for this question.",
@@ -197,7 +197,7 @@ def answer_question(
         "answer": answer_text,
         "citations": _build_citations(hits),
         "sources_used": len(hits),
-        "papers_referenced": list({h["filename"] for h in hits}),
+        "papers_referenced": sorted({h["filename"] for h in hits}),
         "is_comparison": is_compare,
     }
 
@@ -208,7 +208,7 @@ def summarize_paper(
     db_path: str,
 ) -> Dict[str, Any]:
     """Generate a structured summary for a single paper."""
-    hits = vs.query(
+    hits = retrieval.retrieve(
         "overview methodology results contributions conclusion",
         db_path,
         paper_ids=[paper_id],
@@ -230,17 +230,21 @@ def summarize_paper(
 
 # ── helpers ───────────────────────────────────────────────────────────────────
 
+_COMPARE_KEYWORDS = ("compare", "comparison", "contrast", "difference", "similar",
+                     "versus", "both papers", "all papers", "across", "between")
+
+
 def _is_comparison(question: str, paper_ids: Optional[List[str]]) -> bool:
+    """True for questions that ask to compare papers, when more than one paper is in scope."""
     q = question.lower()
-    keywords = ["compare", "comparison", "contrast", "difference", "similar",
-                "versus", "vs", "both papers", "all papers", "across", "between"]
-    has_keyword = any(k in q for k in keywords)
+    words = set(q.replace("?", " ").replace(",", " ").split())
+    has_keyword = any(k in q for k in _COMPARE_KEYWORDS) or "vs" in words
     multi_paper = paper_ids is None or len(paper_ids) > 1
     return has_keyword and multi_paper
 
 
 def _build_citations(hits: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Deduplicated, sorted citation list."""
+    """Deduplicated citation list, best score first. `source_num` is the [SOURCE N] number in the prompt."""
     seen, citations = set(), []
     for i, h in enumerate(hits, 1):
         key = f"{h['filename']}_{h['page_number']}_{h['section']}"
@@ -252,6 +256,7 @@ def _build_citations(hits: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
                 "page": h["page_number"],
                 "section": h["section"],
                 "score": h["score"],
+                "retrieval": h.get("retrieval"),
                 "snippet": h["text"][:200] + "…",
             })
     return sorted(citations, key=lambda x: -x["score"])
